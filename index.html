@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#12101a">
+<title>Тренажёр математики — учись играя</title>
+<style>
+  :root {
+    --bg: #12101a;
+    --card-bg: #1c1826;
+    --card-border: #2a2438;
+    --text-main: #e6e1f0;
+    --text-soft: #9a92b0;
+    --accent: #8b6fd4;
+    --accent-hover: #9d82e0;
+    --accent-soft: #2a2340;
+    --accent-border: #3a3055;
+    --answer-bg: #241f33;
+    --answer-hover: #2f2843;
+    --correct: #6fbf8f;
+    --correct-bg: #1e3328;
+    --wrong: #d47f7f;
+    --wrong-bg: #382224;
+    --gold: #c9b98f;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    /* Отступ под «чёлку» телефона */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ===== ШАПКА САЙТА ===== */
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(28, 24, 38, 0.9);
+    border-bottom: 1px solid var(--card-border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(8px);
+  }
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+  .site-header nav {
+    display: flex;
+    gap: 16px;
+  }
+  .site-header nav a {
+    color: var(--text-soft);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .site-header nav a:hover { color: var(--accent); }
+
+  /* ===== ОСНОВНАЯ РАСКЛАДКА ===== */
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 16px;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* На ПК — две колонки: игра + боковая панель */
+  @media (min-width: 900px) {
+    .layout {
+      grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+      gap: 24px;
+      padding: 24px;
+      align-items: start;
+    }
+  }
+
+  /* ===== КАРТОЧКА ИГРЫ ===== */
+  .game {
+    background: var(--card-bg);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--card-border);
+    text-align: center;
+    width: 100%;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { color: var(--text-soft); font-size: 13px; margin-bottom: 14px; }
+
+  /* Вкладки игры / магазина */
+  .main-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .main-tab {
+    flex: 1; padding: 12px;
+    border: 2px solid var(--accent-border);
+    background: var(--answer-bg);
+    border-radius: 14px; cursor: pointer;
+    font-size: 14px; font-weight: 700;
+    color: var(--text-soft); transition: all 0.2s ease;
+    /* удобное нажатие пальцем */
+    min-height: 48px;
+  }
+  .main-tab:hover { background: var(--answer-hover); }
+  .main-tab.active { background: var(--accent); color: #12101a; border-color: var(--accent); }
+
+  /* Мотивация */
+  .motivation-banner {
+    background: linear-gradient(135deg, #2a2340, #1e1a2e);
+    border: 1px solid var(--accent-border);
+    border-radius: 14px; padding: 12px 16px;
+    margin-bottom: 14px; font-size: 13px;
+    color: var(--text-soft); font-style: italic; line-height: 1.4;
+  }
+  .motivation-banner strong { color: var(--accent); font-style: normal; }
+
+  /* Уровень */
+  .level-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .level-badge {
+    background: var(--accent-soft); color: var(--accent);
+    padding: 5px 16px; border-radius: 20px;
+    font-weight: 600; font-size: 13px;
+    border: 1px solid var(--accent-border);
+  }
+  .mastery-badge {
+    background: #1e1a2e; color: var(--gold);
+    padding: 5px 16px; border-radius: 20px;
+    font-weight: 600; font-size: 13px;
+    border: 1px solid #3a3055;
+  }
+
+  /* Статистика */
+  .stats {
+    display: flex; justify-content: space-around;
+    background: #16121f; border-radius: 16px;
+    padding: 12px; margin-bottom: 14px;
+    border: 1px solid var(--card-border);
+    gap: 8px;
+  }
+  .stat { display: flex; flex-direction: column; min-width: 0; }
+  .stat-value { font-size: 19px; font-weight: 600; color: var(--accent); }
+  .stat-label { font-size: 10px; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.5px; }
+  .lives { font-size: 18px; letter-spacing: 1px; }
+
+  /* Операции */
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab {
+    flex: 1; padding: 10px;
+    border: 2px solid var(--accent-border);
+    background: var(--answer-bg);
+    border-radius: 12px; cursor: pointer;
+    font-size: 13px; font-weight: 600;
+    color: var(--text-soft); transition: all 0.2s ease;
+    min-height: 44px;
+  }
+  .tab:hover { background: var(--answer-hover); }
+  .tab.active { background: var(--accent); color: #12101a; border-color: var(--accent); }
+
+  /* Таблицы */
+  .modes {
+    display: flex; gap: 6px; margin-bottom: 14px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .mode-btn {
+    padding: 8px 14px;
+    border: 2px solid var(--accent-border);
+    background: var(--answer-bg); border-radius: 16px;
+    cursor: pointer; font-size: 13px;
+    transition: all 0.2s ease; color: var(--text-soft);
+    position: relative;
+    min-height: 40px;
+  }
+  .mode-btn:hover { background: var(--answer-hover); }
+  .mode-btn.active { background: var(--accent); color: #12101a; border-color: var(--accent); }
+  .mode-btn.mastered::after {
+    content: '★'; position: absolute; top: -6px; right: -4px;
+    font-size: 11px; color: var(--gold);
+  }
+
+  /* Вопрос */
+  .question {
+    font-size: 48px; font-weight: 600; color: var(--text-main);
+    margin: 18px 0; letter-spacing: 1px;
+    transition: font-size 0.2s;
+  }
+  .question.animate { animation: fadePop 0.35s ease; }
+  @keyframes fadePop {
+    0% { transform: scale(0.92); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Ответы */
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .answer-btn {
+    padding: 18px;
+    font-size: 22px; font-weight: 600;
+    border: 2px solid var(--accent-border);
+    background: var(--answer-bg); color: var(--text-main);
+    border-radius: 16px; cursor: pointer;
+    transition: all 0.18s ease;
+    min-height: 64px;
+  }
+  .answer-btn:hover:not(:disabled) {
+    background: var(--answer-hover); border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .answer-btn:active:not(:disabled) { transform: translateY(0); }
+  .answer-btn:disabled { cursor: not-allowed; }
+  .answer-btn.correct {
+    background: var(--correct-bg) !important; color: var(--correct) !important;
+    border-color: var(--correct) !important; animation: fadePop 0.3s ease;
+  }
+  .answer-btn.wrong {
+    background: var(--wrong-bg) !important; color: var(--wrong) !important;
+    border-color: var(--wrong) !important; animation: softShake 0.3s ease;
+  }
+  @keyframes softShake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  .message {
+    min-height: 40px; font-size: 15px; font-weight: 600;
+    margin-bottom: 10px; display: flex; align-items: center;
+    justify-content: center; line-height: 1.3; padding: 0 6px;
+  }
+  .message.encourage { animation: gentlePop 0.4s ease; }
+  @keyframes gentlePop {
+    0% { transform: scale(0.95); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .combo-bar {
+    height: 6px; background: #16121f; border-radius: 3px;
+    overflow: hidden; margin-bottom: 12px;
+    border: 1px solid var(--card-border);
+  }
+  .combo-fill {
+    height: 100%; background: linear-gradient(90deg, #7a5fc0, var(--gold));
+    width: 0%; transition: width 0.3s ease;
+  }
+
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; padding: 14px; border: none; border-radius: 14px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s ease; min-height: 48px;
+  }
+  .btn-primary { background: var(--accent); color: #12101a; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--accent-soft); color: var(--text-soft); border: 1px solid var(--accent-border); }
+  .btn-secondary:hover { background: var(--answer-hover); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== МАГАЗИН ===== */
+  #shopScreen { display: none; }
+  #shopScreen.show { display: block; }
+  .shop-balance {
+    background: linear-gradient(135deg, #2a2340, #1e1a2e);
+    border: 1px solid var(--accent-border);
+    border-radius: 16px; padding: 18px; margin-bottom: 16px;
+  }
+  .shop-balance-label {
+    font-size: 11px; color: var(--text-soft);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .shop-balance-value { font-size: 32px; font-weight: 700; color: var(--gold); }
+  .shop-balance-value small { font-size: 14px; color: var(--text-soft); font-weight: 500; }
+
+  .shop-items { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .shop-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--answer-bg);
+    border: 1px solid var(--accent-border);
+    border-radius: 16px; padding: 14px 16px;
+    gap: 12px; text-align: left;
+  }
+  .shop-item-icon {
+    font-size: 28px; width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); border-radius: 12px; flex-shrink: 0;
+  }
+  .shop-item-info { flex: 1; min-width: 0; }
+  .shop-item-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .shop-item-desc { font-size: 12px; color: var(--text-soft); line-height: 1.3; }
+  .shop-buy {
+    background: var(--accent); color: #12101a;
+    border: none; border-radius: 12px;
+    padding: 12px 14px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s ease;
+    white-space: nowrap; min-width: 90px; min-height: 48px;
+  }
+  .shop-buy:hover:not(:disabled) { background: var(--accent-hover); }
+  .shop-buy:disabled {
+    background: var(--accent-soft); color: var(--text-soft);
+    cursor: not-allowed; border: 1px solid var(--accent-border);
+  }
+  .shop-buy .price { display: block; font-size: 11px; font-weight: 500; margin-top: 1px; }
+  .shop-hint { font-size: 12px; color: var(--text-soft); text-align: center; line-height: 1.4; }
+
+  /* ===== ЭКРАН ПРОИГРЫША ===== */
+  .game-over { display: none; }
+  .game-over.show { display: block; }
+  .hidden { display: none; }
+  .score-big { font-size: 52px; margin: 14px 0; color: var(--accent); font-weight: 600; }
+  .final-text { font-size: 15px; color: var(--text-soft); margin-bottom: 12px; line-height: 1.4; }
+  .motivation-final {
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    border-radius: 14px; padding: 14px; margin-bottom: 18px;
+    font-size: 14px; color: var(--text-main); font-weight: 600;
+  }
+
+  /* ===== БОКОВАЯ ПАНЕЛЬ (только ПК) ===== */
+  .sidebar { display: none; }
+  @media (min-width: 900px) {
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 90px;
+    }
+    .sidebar-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: left;
+    }
+    .sidebar-card h3 {
+      font-size: 15px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .sidebar-card p, .sidebar-card li {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+    .sidebar-card ul {
+      list-style: none;
+      padding: 0;
+    }
+    .sidebar-card li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .sidebar-card li:last-child { border-bottom: none; }
+    .sidebar-card li::before {
+      content: '•';
+      color: var(--accent);
+      margin-right: 8px;
+    }
+  }
+
+  /* ===== ПОДВАЛ ===== */
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-soft);
+    font-size: 12px;
+    border-top: 1px solid var(--card-border);
+    margin-top: auto;
+  }
+
+  /* ===== ОВЕРЛЕЙ УРОВНЯ ===== */
+  .level-up {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    justify-content: center; align-items: center;
+    padding: 20px;
+  }
+  .level-up.show { display: flex; }
+  .level-up-card {
+    background: var(--card-bg);
+    padding: 36px 30px; border-radius: 22px;
+    text-align: center; animation: fadePop 0.4s ease;
+    max-width: 340px; width: 100%;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--card-border);
+  }
+  .level-up-card h2 { font-size: 24px; margin-bottom: 10px; font-weight: 600; }
+  .level-up-card p { color: var(--text-soft); margin-bottom: 20px; font-size: 14px; line-height: 1.4; }
+  .level-up-icon { font-size: 52px; margin-bottom: 10px; }
+
+  /* ===== ТЕЛЕФОН ===== */
+  @media (max-width: 600px) {
+    .layout { padding: 10px; gap: 12px; }
+    .game { padding: 16px; border-radius: 18px; }
+    h1 { font-size: 19px; }
+    .subtitle { font-size: 12px; margin-bottom: 10px; }
+    .question { font-size: 38px; margin: 14px 0; }
+    .answer-btn {
+      padding: 14px; font-size: 19px; min-height: 56px;
+    }
+    .stats { padding: 10px 6px; }
+    .stat-value { font-size: 16px; }
+    .stat-label { font-size: 9px; }
+    .lives { font-size: 16px; }
+    .tab { font-size: 12px; padding: 8px; }
+    .mode-btn { font-size: 12px; padding: 7px 12px; }
+    .level-badge, .mastery-badge { font-size: 12px; }
+    .score-big { font-size: 42px; }
+    .site-header { padding: 12px 14px; }
+    .logo { font-size: 16px; }
+    .site-header nav { gap: 12px; }
+    .site-header nav a { font-size: 13px; }
+    .shop-item { flex-wrap: wrap; }
+    .shop-buy { width: 100%; }
+  }
+
+  /* ===== ОЧЕНЬ МАЛЕНЬКИЕ ЭКРАНЫ ===== */
+  @media (max-width: 360px) {
+    .question { font-size: 32px; }
+    .answer-btn { font-size: 17px; min-height: 50px; }
+    .stat-value { font-size: 14px; }
+  }
+
+  /* ===== ПК: игра крупнее ===== */
+  @media (min-width: 1100px) {
+    .question { font-size: 56px; }
+    .answer-btn { font-size: 24px; padding: 22px; }
+  }
+
+  /* ===== Поддержка «прижатия» к низу на мобильных ===== */
+  @media (max-width: 600px) {
+    .layout {
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Убираем подсветку тапов на мобильных */
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* Кнопки не «прыгают» при нажатии на мобильных */
+  button { touch-action: manipulation; }
+</style>
+</head>
+<body>
+
+<!-- Шапка сайта -->
+<header class="site-header">
+  <div class="logo">🧮 MathTrainer</div>
+  <nav>
+    <a href="#game">Игра</a>
+    <a href="#tips">Советы</a>
+  </nav>
+</header>
+
+<!-- Основная раскладка: игра + сайдбар на ПК -->
+<div class="layout">
+
+  <!-- ИГРА -->
+  <main id="game">
+    <div class="game">
+
+      <div id="playScreen">
+        <h1>🧮 Учим таблицу умножения</h1>
+        <p class="subtitle">Три жизни. Каждый ответ — шаг вперёд</p>
+
+        <div class="main-tabs">
+          <button class="main-tab active" id="tabPlay" onclick="switchMainTab('play')">🎮 Игра</button>
+          <button class="main-tab" id="tabShop" onclick="switchMainTab('shop')">🛒 Магазин</button>
+        </div>
+
+        <!-- Вкладка ИГРА -->
+        <div id="gameContent">
+          <div class="motivation-banner">
+            <strong>Сегодня:</strong> <span id="motivationText">маленькие шаги ведут к большим знаниям</span>
+          </div>
+
+          <div class="level-row">
+            <div class="level-badge" id="levelBadge">Уровень 1</div>
+            <div class="mastery-badge" id="masteryBadge">★ 0 таблиц</div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-value" id="score">0</span>
+              <span class="stat-label">Очки</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="combo">0</span>
+              <span class="stat-label">Комбо</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="progress">0/10</span>
+              <span class="stat-label">До уровня</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value lives" id="lives">❤️❤️❤️</span>
+              <span class="stat-label">Жизни</span>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab active" data-op="mul">✖️ Умножение</button>
+            <button class="tab" data-op="div">➗ Деление</button>
+            <button class="tab" data-op="mix">🔀 Смешанное</button>
+          </div>
+
+          <div class="modes" id="modes">
+            <button class="mode-btn active" data-mode="all">Все</button>
+            <button class="mode-btn" data-mode="2">2</button>
+            <button class="mode-btn" data-mode="3">3</button>
+            <button class="mode-btn" data-mode="4">4</button>
+            <button class="mode-btn" data-mode="5">5</button>
+            <button class="mode-btn" data-mode="6">6</button>
+            <button class="mode-btn" data-mode="7">7</button>
+            <button class="mode-btn" data-mode="8">8</button>
+            <button class="mode-btn" data-mode="9">9</button>
+          </div>
+
+          <div class="combo-bar"><div class="combo-fill" id="comboFill"></div></div>
+
+          <div class="question animate" id="question">2 × 3 = ?</div>
+
+          <div class="answers" id="answers"></div>
+
+          <div class="message" id="message"></div>
+
+          <div class="controls">
+            <button class="btn btn-secondary" onclick="resetGame()">Заново</button>
+          </div>
+        </div>
+
+        <!-- Вкладка МАГАЗИН -->
+        <div id="shopScreen">
+          <div class="shop-balance">
+            <div class="shop-balance-label">Твой баланс</div>
+            <div class="shop-balance-value"><span id="shopScore">0</span> <small>очков</small></div>
+          </div>
+
+          <div class="shop-items">
+            <div class="shop-item">
+              <div class="shop-item-icon">❤️</div>
+              <div class="shop-item-info">
+                <div class="shop-item-name">Сердечко</div>
+                <div class="shop-item-desc" id="heartDesc">Вернуться в игру (жизни: 3/3)</div>
+              </div>
+              <button class="shop-buy" id="buyHeartBtn" onclick="buyHeart()">
+                Купить
+                <span class="price" id="heartPrice">15 очков</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="shop-hint" id="shopHint">Покупай сердечки, чтобы продолжать игру!</div>
+        </div>
+      </div>
+
+      <!-- Экран проигрыша -->
+      <div id="gameOverScreen" class="game-over">
+        <h1>Три жизни закончились</h1>
+        <div class="score-big" id="finalScore">0</div>
+        <p class="final-text" id="finalLevel" style="font-weight:bold;color:#8b6fd4;"></p>
+        <div class="motivation-final" id="finalMotivation"></div>
+        <div class="controls" style="flex-direction:column; gap:10px;">
+          <button class="btn btn-primary" onclick="goToShop()" style="width:100%">🛒 Купить сердечко</button>
+          <button class="btn btn-secondary" onclick="resetGame()" style="width:100%">🔄 Играть заново</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- БОКОВАЯ ПАНЕЛЬ (ПК) -->
+  <aside class="sidebar" id="tips">
+    <div class="sidebar-card">
+      <h3>💡 Совет дня</h3>
+      <p>Учи таблицу блоками: сначала на 2, потом на 5, затем на 9 — так проще запомнить.</p>
+    </div>
+    <div class="sidebar-card">
+      <h3>🎯 Как играть</h3>
+      <ul>
+        <li>Выбери операцию и таблицу</li>
+        <li>Решай примеры, набирай комбо</li>
+        <li>5 верных подряд — таблица освоена ★</li>
+        <li>Ошибся 3 раза — купи сердечко</li>
+      </ul>
+    </div>
+    <div class="sidebar-card">
+      <h3>📈 Твой прогресс</h3>
+      <p>Уровень, очки и освоенные таблицы видны прямо в игре. Старайся не терять жизни — так дойдёшь дальше.</p>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Подвал -->
+<footer>
+  © 2025 MathTrainer · Учись с удовольствием
+</footer>
+
+<!-- Оверлей повышения уровня -->
+<div class="level-up" id="levelUp">
+  <div class="level-up-card">
+    <div class="level-up-icon">🎊</div>
+    <h2>Уровень повышен!</h2>
+    <p id="levelUpText"></p>
+    <button class="btn btn-primary" onclick="closeLevelUp()" style="width:100%">Продолжить</button>
+  </div>
+</div>
+
+<script>
+// ===== Магазин =====
+const HEART_BASE_PRICE = 15;
+const HEART_PRICE_STEP = 10;
+let heartsBoughtThisGame = 0;
+
+// ===== Фразы =====
+const MOTIVATION_DAY = [
+  'маленькие шаги ведут к большим знаниям',
+  'каждый пример делает тебя сильнее',
+  'ошибки — это часть обучения',
+  'сегодня ты знаешь больше, чем вчера',
+  'тренировка превращает знание в навык',
+  'не спеши — важно понимать, а не угадывать',
+  'таблица умножения — ключ к математике',
+  '5 минут в день дают большой результат'
+];
+const PRAISE = ['Отлично!', 'Верно!', 'Так держать!', 'Молодец!', 'Точно!', 'Умница!', 'Правильно!', 'Здорово!', 'Блестяще!', 'Супер!'];
+const ENCOURAGE = [
+  'Ничего страшного — попробуй ещё!',
+  'Ошибки помогают запомнить лучше!',
+  'Не сдавайся, у тебя получится!',
+  'Почти! Следующий будет твой.',
+  'Спокойно, ты учишься — это главное.',
+  'Запомни этот пример — теперь точно выучишь!'
+];
+const COMBO_PRAISE = ['Ты в ударе!', 'Не остановить!', 'Вот это серия!', 'Огонь!', 'Так точно!'];
+
+// ===== Состояние =====
+let score = 0;
+let combo = 0;
+let lives = 3;
+let level = 1;
+let levelProgress = 0;
+let levelGoal = 10;
+let currentMode = 'all';
+let currentOp = 'mul';
+let correctAnswer = 0;
+let locked = false;
+let levelUpPaused = false;
+let mastery = {};
+const MASTERY_GOAL = 5;
+let masteredTables = new Set();
+
+// DOM
+const questionEl = document.getElementById('question');
+const answersEl = document.getElementById('answers');
+const scoreEl = document.getElementById('score');
+const comboEl = document.getElementById('combo');
+const progressEl = document.getElementById('progress');
+const livesEl = document.getElementById('lives');
+const messageEl = document.getElementById('message');
+const comboFill = document.getElementById('comboFill');
+const levelBadge = document.getElementById('levelBadge');
+const masteryBadge = document.getElementById('masteryBadge');
+const playScreen = document.getElementById('playScreen');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const levelUpOverlay = document.getElementById('levelUp');
+const gameContent = document.getElementById('gameContent');
+const shopScreen = document.getElementById('shopScreen');
+const tabPlay = document.getElementById('tabPlay');
+const tabShop = document.getElementById('tabShop');
+
+document.getElementById('motivationText').textContent =
+  MOTIVATION_DAY[Math.floor(Math.random() * MOTIVATION_DAY.length)];
+
+function switchMainTab(tab) {
+  if (tab === 'shop') {
+    tabPlay.classList.remove('active');
+    tabShop.classList.add('active');
+    gameContent.style.display = 'none';
+    shopScreen.classList.add('show');
+    updateShopUI();
+  } else {
+    tabShop.classList.remove('active');
+    tabPlay.classList.add('active');
+    gameContent.style.display = 'block';
+    shopScreen.classList.remove('show');
+  }
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentOp = tab.dataset.op;
+    resetGame();
+  });
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    resetGame();
+  });
+});
+
+function getRange() {
+  if (level === 1) return { min: 2, max: 5 };
+  if (level === 2) return { min: 2, max: 7 };
+  if (level === 3) return { min: 2, max: 10 };
+  if (level === 4) return { min: 2, max: 12 };
+  return { min: 2, max: 15 };
+}
+function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function generateQuestion() {
+  if (levelUpPaused) return;
+  const { min, max } = getRange();
+  let a, b, op;
+  op = currentOp === 'mix' ? (Math.random() < 0.5 ? 'mul' : 'div') : currentOp;
+  if (currentMode === 'all') {
+    a = Math.floor(Math.random() * (max - min + 1)) + min;
+  } else {
+    a = parseInt(currentMode);
+  }
+  b = Math.floor(Math.random() * (max - min + 1)) + min;
+
+  let questionText, answer;
+  if (op === 'mul') {
+    questionText = `${a} × ${b} = ?`;
+    answer = a * b;
+  } else {
+    const product = a * b;
+    questionText = `${product} ÷ ${a} = ?`;
+    answer = b;
+  }
+  correctAnswer = answer;
+  questionEl.textContent = questionText;
+  questionEl.classList.remove('animate');
+  void questionEl.offsetWidth;
+  questionEl.classList.add('animate');
+
+  const options = new Set([correctAnswer]);
+  let safety = 0;
+  while (options.size < 4 && safety < 100) {
+    safety++;
+    let wrong;
+    if (Math.random() < 0.5) {
+      wrong = op === 'mul' ? a * (b + (Math.random() < 0.5 ? 1 : -1)) : (b + (Math.random() < 0.5 ? 1 : -1));
+    } else {
+      const offset = Math.floor(Math.random() * 11) - 5;
+      wrong = correctAnswer + offset;
+    }
+    if (wrong > 0 && wrong !== correctAnswer) options.add(wrong);
+  }
+  const shuffled = [...options].sort(() => Math.random() - 0.5);
+  answersEl.innerHTML = '';
+  shuffled.forEach(num => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = num;
+    btn.onclick = () => checkAnswer(btn, num);
+    answersEl.appendChild(btn);
+  });
+  locked = false;
+}
+
+function checkAnswer(btn, chosen) {
+  if (locked) return;
+  locked = true;
+  const allBtns = answersEl.querySelectorAll('.answer-btn');
+  allBtns.forEach(b => b.disabled = true);
+  const tableNum = parseInt(questionEl.textContent);
+
+  if (chosen === correctAnswer) {
+    btn.classList.add('correct');
+    combo++;
+    const points = 10 + (combo - 1) * 5;
+    score += points;
+    levelProgress++;
+    mastery[tableNum] = (mastery[tableNum] || 0) + 1;
+    if (mastery[tableNum] >= MASTERY_GOAL && !masteredTables.has(tableNum)) {
+      masteredTables.add(tableNum);
+      messageEl.style.color = 'var(--gold)';
+      messageEl.innerHTML = `★ Таблица на ${tableNum} освоена!<br><small style="font-weight:400">Отличная работа — это надолго</small>`;
+      updateStats();
+      if (levelProgress >= levelGoal) { setTimeout(levelUp, 1200); return; }
+      setTimeout(() => { messageEl.textContent = ''; generateQuestion(); }, 1800);
+      return;
+    }
+    messageEl.style.color = 'var(--correct)';
+    let praise = combo >= 3
+      ? `${pickRandom(COMBO_PRAISE)} Комбо x${combo}! +${points}`
+      : `${pickRandom(PRAISE)} +${points}`;
+    messageEl.textContent = praise;
+    messageEl.classList.remove('encourage');
+    void messageEl.offsetWidth;
+    messageEl.classList.add('encourage');
+    updateStats();
+    if (levelProgress >= levelGoal) { setTimeout(levelUp, 700); return; }
+    setTimeout(() => { messageEl.textContent = ''; generateQuestion(); }, 800);
+  } else {
+    btn.classList.add('wrong');
+    allBtns.forEach(b => {
+      if (parseInt(b.textContent) === correctAnswer) b.classList.add('correct');
+    });
+    combo = 0;
+    lives--;
+    mastery[tableNum] = 0;
+    messageEl.style.color = 'var(--wrong)';
+    messageEl.innerHTML = `${pickRandom(ENCOURAGE)}<br><small style="font-weight:400">Правильно: ${correctAnswer}</small>`;
+    messageEl.classList.remove('encourage');
+    void messageEl.offsetWidth;
+    messageEl.classList.add('encourage');
+    updateStats();
+    if (lives <= 0) { setTimeout(endGame, 1500); }
+    else {
+      setTimeout(() => { messageEl.textContent = ''; generateQuestion(); }, 1800);
+    }
+  }
+}
+
+function levelUp() {
+  levelUpPaused = true;
+  level++;
+  levelProgress = 0;
+  levelGoal = 10 + level * 2;
+  combo = 0;
+  const phrases = [
+    'Уровень выше — числа больше. Ты справишься!',
+    'Новый уровень. Ты уже лучше, чем в начале.',
+    'Растёшь! Примеры сложнее, но ты готов.',
+    'Отличный прогресс. Продолжай в том же духе!'
+  ];
+  document.getElementById('levelUpText').textContent =
+    `Теперь уровень ${level}. ${pickRandom(phrases)}`;
+  levelUpOverlay.classList.add('show');
+  updateStats();
+}
+
+function closeLevelUp() {
+  levelUpOverlay.classList.remove('show');
+  levelUpPaused = false;
+  messageEl.textContent = '';
+  generateQuestion();
+}
+
+function updateStats() {
+  scoreEl.textContent = score;
+  comboEl.textContent = combo;
+  progressEl.textContent = `${levelProgress}/${levelGoal}`;
+  livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives));
+  levelBadge.textContent = `Уровень ${level}`;
+  masteryBadge.textContent = `★ ${masteredTables.size} таблиц`;
+  comboFill.style.width = Math.min(combo / 10 * 100, 100) + '%';
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    const m = btn.dataset.mode;
+    if (m !== 'all' && masteredTables.has(parseInt(m))) btn.classList.add('mastered');
+    else btn.classList.remove('mastered');
+  });
+  const shopScoreEl = document.getElementById('shopScore');
+  if (shopScoreEl) shopScoreEl.textContent = score;
+}
+
+function getHeartPrice() {
+  return HEART_BASE_PRICE + HEART_PRICE_STEP * heartsBoughtThisGame;
+}
+
+function updateShopUI() {
+  document.getElementById('shopScore').textContent = score;
+  const price = getHeartPrice();
+  const btn = document.getElementById('buyHeartBtn');
+  const priceEl = document.getElementById('heartPrice');
+  const desc = document.getElementById('heartDesc');
+  const hint = document.getElementById('shopHint');
+  desc.textContent = `Вернуться в игру (жизни: ${lives}/3)`;
+  if (lives >= 3) {
+    btn.disabled = true;
+    btn.innerHTML = `Полный запас <span class="price">❤️❤️❤️</span>`;
+    hint.textContent = 'У тебя уже все три жизни.';
+  } else if (score < price) {
+    btn.disabled = true;
+    btn.innerHTML = `Купить <span class="price">${price} очков</span>`;
+    hint.textContent = `Не хватает ${price - score} очков. Реши ещё несколько примеров!`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `Купить <span class="price">${price} очков</span>`;
+    hint.textContent = 'Сердечко вернёт тебя в игру!';
+  }
+}
+
+function buyHeart() {
+  const price = getHeartPrice();
+  if (score < price || lives >= 3) return;
+  score -= price;
+  lives++;
+  heartsBoughtThisGame++;
+  updateStats();
+  updateShopUI();
+  messageEl.style.color = 'var(--correct)';
+  messageEl.innerHTML = `❤️ Сердечко куплено!<br><small style="font-weight:400">Продолжай — у тебя всё получится</small>`;
+  messageEl.classList.remove('encourage');
+  void messageEl.offsetWidth;
+  messageEl.classList.add('encourage');
+  switchMainTab('play');
+  setTimeout(() => {
+    messageEl.textContent = '';
+    if (!locked) generateQuestion();
+  }, 1400);
+}
+
+function endGame() {
+  playScreen.classList.add('hidden');
+  gameOverScreen.classList.add('show');
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalLevel').textContent = `Достигнут уровень: ${level}`;
+  let text = '';
+  if (score >= 300) text = 'Превосходно! Таблица умножения у тебя в кармане.';
+  else if (score >= 150) text = 'Отличный результат! Ты быстро растёшь.';
+  else if (score >= 70) text = 'Хорошо! Ещё немного — и будет отлично.';
+  else text = 'Каждая попытка делает тебя сильнее. Попробуй снова!';
+  document.getElementById('finalText').textContent = text;
+  const finalMotivation = [
+    'Не важно, сколько раз ты ошибся. Важно, что ты продолжаешь.',
+    'Знание таблицы — это суперсила на всю жизнь.',
+    'Сегодня ты потренировался — завтра будет легче.',
+    'Ты уже знаешь больше, чем когда начал. Это победа.'
+  ];
+  document.getElementById('finalMotivation').textContent = pickRandom(finalMotivation);
+}
+
+function goToShop() {
+  gameOverScreen.classList.remove('show');
+  playScreen.classList.remove('hidden');
+  switchMainTab('shop');
+  locked = false;
+}
+
+function resetGame() {
+  score = 0;
+  combo = 0;
+  lives = 3;
+  level = 1;
+  levelProgress = 0;
+  levelGoal = 10;
+  levelUpPaused = false;
+  mastery = {};
+  masteredTables = new Set();
+  heartsBoughtThisGame = 0;
+  messageEl.textContent = '';
+  levelUpOverlay.classList.remove('show');
+  playScreen.classList.remove('hidden');
+  gameOverScreen.classList.remove('show');
+  switchMainTab('play');
+  updateStats();
+  generateQuestion();
+}
+
+resetGame();
+</script>
+</body>
+</html>
